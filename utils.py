@@ -1,14 +1,36 @@
+"""Module chứa các hàm dùng chung cho tiểu luận Nhóm 15 (UCI Bank Marketing & Google Trends)."""
+
 import io
 import time
 import zipfile
 from datetime import datetime
 from pathlib import Path
+
+import numpy as np
 import pandas as pd
 import requests
+from sklearn.cluster import KMeans
+from sklearn.metrics import (
+    accuracy_score,
+    confusion_matrix,
+    f1_score,
+    precision_score,
+    recall_score,
+    silhouette_score,
+)
+
+# Hằng số dùng chung cho dự án
+NGUONG_MAU_MAC_DINH = 200  # Ngưỡng cỡ mẫu tối thiểu để nhóm/tháng đủ độ tin cậy
 
 
+# ==============================================================================
+# 1. CÁC HÀM THU THẬP DỮ LIỆU (NOTEBOOK 01)
+# ==============================================================================
 def tai_du_lieu_uci_bank(save_dir: str = "data/raw") -> tuple[pd.DataFrame, Path]:
-    """Tải và giải nén tự động bank-full.csv từ UCI, lưu kèm ngày vào data/raw/."""
+    """Tải và giải nén tự động bank-full.csv từ UCI, lưu kèm ngày vào data/raw/.
+
+    Tác giả: Phạm Nguyễn Duy Khương
+    """
     url = "https://archive.ics.uci.edu/static/public/222/bank+marketing.zip"
     save_path = Path(save_dir)
     save_path.mkdir(parents=True, exist_ok=True)
@@ -52,7 +74,10 @@ def tom_tat_nguon_du_lieu(
     giay_phep: str,
     robots_txt: str,
 ) -> dict:
-    """Trả về thông tin tổng quan của 1 nguồn dữ liệu để lập bảng Chương 2."""
+    """Trả về thông tin tổng quan của 1 nguồn dữ liệu để lập bảng Chương 2.
+
+    Tác giả: Phạm Nguyễn Duy Khương
+    """
     return {
         "Tên nguồn": ten_nguon,
         "URL / Nguồn gốc": url,
@@ -62,11 +87,16 @@ def tom_tat_nguon_du_lieu(
         "Giấy phép": giay_phep,
         "robots.txt / Quy định": robots_txt,
     }
-import numpy as np
 
 
+# ==============================================================================
+# 2. CÁC HÀM LÀM SẠCH & TẠO BIẾN NGHIỆP VỤ (NOTEBOOK 02)
+# ==============================================================================
 def evaluate_data_quality(df: pd.DataFrame, name: str = "Dataset") -> dict:
-    """Đánh giá nhanh chất lượng dữ liệu: kích thước, NaN, trùng lặp, 'unknown' và ngoại lai IQR."""
+    """Đánh giá nhanh chất lượng dữ liệu: kích thước, NaN, trùng lặp, 'unknown' và ngoại lai IQR.
+
+    Tác giả: Khổng Thị Yến Nhi
+    """
     nan_total = int(df.isna().sum().sum())
     dup_total = int(df.duplicated().sum())
 
@@ -97,7 +127,10 @@ def evaluate_data_quality(df: pd.DataFrame, name: str = "Dataset") -> dict:
 def add_business_features(
     df_bank: pd.DataFrame, df_trends: pd.DataFrame
 ) -> tuple[pd.DataFrame, pd.DataFrame]:
-    """Tạo các biến nghiệp vụ mới cho tập Bank Marketing và Google Trends."""
+    """Tạo các biến nghiệp vụ mới cho tập Bank Marketing và Google Trends.
+
+    Tác giả: Khổng Thị Yến Nhi
+    """
     bank = df_bank.copy()
     trends = df_trends.copy()
 
@@ -150,19 +183,49 @@ def add_business_features(
     trends["saving_search_index"] = (trends["bank"] + trends["deposit"] + trends["saving"]) / 3.0
 
     return bank, trends
-from sklearn.cluster import KMeans
-from sklearn.metrics import (
-    accuracy_score,
-    confusion_matrix,
-    f1_score,
-    precision_score,
-    recall_score,
-    silhouette_score,
-)
 
 
+# ==============================================================================
+# 3. CÁC HÀM HỖ TRỢ EDA & TRỰC QUAN HÓA (NOTEBOOK 03)
+# ==============================================================================
+def fmt_num(value, decimals: int = 2) -> str:
+    """Định dạng một giá trị số thực với số chữ số thập phân chỉ định.
+
+    Tác giả: Nguyễn Thị Cẩm Tú
+    """
+    if pd.isna(value):
+        return "N/A"
+    return f"{value:,.{decimals}f}"
+
+
+def fmt_int(value) -> str:
+    """Định dạng một giá trị thành số nguyên có dấu phân cách hàng nghìn.
+
+    Tác giả: Nguyễn Thị Cẩm Tú
+    """
+    if pd.isna(value):
+        return "N/A"
+    return f"{int(value):,}"
+
+
+def print_comment(title: str, lines: list[str]) -> None:
+    """In tiêu đề và danh sách nhận xét định lượng chuẩn hóa cho từng biểu đồ EDA.
+
+    Tác giả: Nguyễn Thị Cẩm Tú
+    """
+    print(f"\nNHẬN XÉT – {title}")
+    for line in lines:
+        print("• " + line)
+
+
+# ==============================================================================
+# 4. CÁC HÀM ĐÁNH GIÁ MÔ HÌNH HỌC MÁY (NOTEBOOK 04)
+# ==============================================================================
 def evaluate_classification_models(models: dict, X_train, X_test, y_train, y_test):
-    """Huấn luyện và so sánh nhiều mô hình phân lớp bằng Accuracy, Precision, Recall, F1."""
+    """Huấn luyện và so sánh nhiều mô hình phân lớp bằng Accuracy, Precision, Recall, F1.
+
+    Tác giả: Phạm Nguyễn Duy Khương
+    """
     results = []
     fitted_models = {}
     cm_dict = {}
@@ -185,7 +248,10 @@ def evaluate_classification_models(models: dict, X_train, X_test, y_train, y_tes
 
 
 def evaluate_kmeans_range(X_scaled, k_range=range(2, 8), random_state: int = 42):
-    """Tính Inertia (Elbow) và Silhouette Score cho dải số cụm k."""
+    """Tính Inertia (Elbow) và Silhouette Score cho dải số cụm k.
+
+    Tác giả: Phạm Nguyễn Duy Khương
+    """
     rows = []
     for k in k_range:
         km = KMeans(n_clusters=k, random_state=random_state, n_init=10)

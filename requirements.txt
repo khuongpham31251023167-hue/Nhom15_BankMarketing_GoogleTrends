@@ -1,0 +1,22 @@
+# Xu ly va phan tich du lieu
+numpy==2.5.4
+pandas==3.1.0
+scipy==1.18.1
+openpyxl==3.1.5
+
+# Thu thap du lieu (Notebook 01 & utils.py)
+requests==2.34.2
+beautifulsoup4==4.15.0
+
+# Truc quan hoa (Notebook 03)
+matplotlib==3.11.2
+seaborn==0.13.2
+plotly==7.2.0
+
+# Mo hinh hoc may (Notebook 04 & utils.py)
+scikit-learn==1.10.0
+
+# Moi truong chay Jupyter Notebook & hien thi tuong tac
+ipykernel==7.4.0
+ipython==9.19.1
+nbformat==5.11.1
